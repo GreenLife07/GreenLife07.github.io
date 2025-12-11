@@ -1,0 +1,102 @@
+/* Archivo CSS integrado - listo para usar */
+
+:root {
+  --primary: #0a7d36;
+}
+
+/* =========================
+   NAVBAR mejoras visuales
+   ========================= */
+.nav-item::after {
+  content: "";
+  position: absolute;
+  bottom: 6px;
+  left: 50%;
+  width: 0;
+  height: 2px;
+  background: var(--primary);
+  transition: .3s ease;
+  transform: translateX(-50%);
+}
+.nav-item:hover::after {
+  width: 60%;
+}
+.nav-img img {
+  filter: brightness(0.85);
+}
+.nav-item:hover .nav-img img {
+  filter: brightness(1);
+}
+.nav-logo:hover {
+  box-shadow: 0 0 12px rgba(10,125,54,0.35);
+}
+
+/* =========================
+   HERO mejoras visuales
+   ========================= */
+.hero h1 {
+  background: linear-gradient(90deg, #0a7d36, #39a552);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font-weight: 800;
+}
+.hero .btn {
+  font-size: 1rem;
+  padding: 12px 18px;
+  transition: transform .25s ease;
+}
+.hero .btn:hover {
+  transform: scale(1.05);
+}
+
+/* =========================
+   Tarjetas y panel
+   ========================= */
+.card-item {
+  transition: .25s ease;
+}
+.card-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(10,120,54,0.12);
+}
+
+/* Chips con iconos */
+.chip::before {
+  content: "🌱";
+  margin-right: 6px;
+}
+.chip[data-filter="basurero"]::before {
+  content: "🗑️";
+}
+
+/* =========================
+   Formulario moderno
+   ========================= */
+input:focus, textarea:focus, select:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(10,120,54,0.15);
+}
+.btn:hover {
+  transform: scale(1.03);
+}
+#statusReporte {
+  font-weight: 600;
+  padding: 6px 10px;
+  border-radius: 6px;
+}
+#statusReporte[style*="color: var(--primary)"] {
+  background: #eaf8ee;
+}
+#statusReporte[style*="color: #c0392b"] {
+  background: #fdecea;
+}
+
+/* =========================
+   Footer elegante
+   ========================= */
+footer {
+  background: linear-gradient(90deg, #f7faf9, #eaf8ee);
+  border-radius: 12px;
+  padding: 16px;
+  font-size: 0.9rem;
+}

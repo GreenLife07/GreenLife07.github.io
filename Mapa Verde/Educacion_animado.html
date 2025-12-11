@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Situación Ambiental — Calkiní</title>
+  <link rel="shortcut icon" href="LOGO.png"/>
+
+  <!-- Tailwind -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    body {
+      font-family: Inter, sans-serif;
+      background: #08140d;
+      color: #e6ffee;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    .fade-in {
+      opacity: 0;
+      animation: fadeIn 1.4s ease-out forwards;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+
+<body class="px-6 md:px-16 py-12">
+
+  <!-- Partículas -->
+  <div id="tsparticles"
+       style="position:fixed; inset:0; z-index:0; pointer-events:none;">
+  </div>
+
+  <!-- Botón con logo para regresar al inicio -->
+  <a href="MAPA VERDE.HTML"
+     class="fixed top-6 left-6 z-50 transition transform hover:scale-105">
+      <img src="LoGO.png" alt="Inicio" class="w-14 h-14 rounded-full shadow-lg">
+  </a>
+
+  <!-- Bloque principal -->
+  <section class="max-w-4xl mx-auto fade-in relative z-10">
+
+    <!-- Título + Ilustración -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-10 items-center">
+
+      <!-- Texto -->
+      <div>
+        <h1 class="text-4xl md:text-5xl font-bold leading-tight text-green-200">
+          Situación ambiental en<br> Calkiní
+        </h1>
+
+        <p class="mt-6 text-green-100 text-lg leading-relaxed">
+          La educación ambiental ayuda a comprender cómo nuestras acciones influyen 
+          en la naturaleza y cómo podemos mejorar nuestro entorno. En Calkiní, esta 
+          educación es clave para enfrentar problemas locales como la quema de basura.
+        </p>
+      </div>
+
+      <!-- Ilustración principal -->
+      <div class="flex justify-center md:justify-end">
+        <img src="img/1.png" alt="Ilustración" class="w-64 md:w-80 rounded-xl shadow-lg fade-in">
+      </div>
+    </div>
+
+    <!-- Sección 1 -->
+    <div class="mt-16 grid grid-cols-1 md:grid-cols-2 gap-10 items-center fade-in">
+
+      <!-- Imagen -->
+      <div>
+        <img src="img/2.png" class="rounded-xl w-64 md:w-80 shadow-lg fade-in">
+      </div>
+
+      <!-- Texto -->
+      <div>
+        <h2 class="text-3xl font-bold text-green-200 mb-4">
+          Situación ambiental en Calkiní
+        </h2>
+
+        <ul class="text-green-100 space-y-3 text-lg">
+          <li>• Manejo de residuos insuficiente: gran parte se deposita sin separación.</li>
+          <li>• Quema de basura en zonas rurales: afecta el aire y la salud.</li>
+          <li>• Tiraderos irregulares: ubicados en caminos y áreas verdes.</li>
+          <li>• Baja cultura de reciclaje: en hogares y comercios.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Sección 2 -->
+    <div class="mt-20 fade-in">
+      <h2 class="text-3xl font-bold text-green-200 mb-6">
+        Programas y acciones en Calkiní
+      </h2>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-10 items-center">
+
+        <ul class="text-green-100 text-lg space-y-3">
+          <li>• Campañas municipales de reciclaje.</li>
+          <li>• Jornadas comunitarias de limpieza.</li>
+          <li>• Escuelas con proyectos ecológicos.</li>
+          <li>• Acciones SEDEMA Campeche.</li>
+        </ul>
+
+        <img src="img/3.png" class="rounded-xl w-72 md:w-80 shadow-lg fade-in">
+      </div>
+    </div>
+
+    <!-- Sección 3 -->
+    <div class="mt-20 grid grid-cols-1 md:grid-cols-2 gap-10 items-center fade-in">
+
+      <!-- Imagen -->
+      <div class="flex justify-center md:justify-start">
+        <img src="img/4.png" class="w-64 md:w-80 rounded-xl shadow-lg fade-in">
+      </div>
+
+      <!-- Texto -->
+      <div>
+        <h2 class="text-3xl font-bold text-green-200 mb-4">
+          ¿Qué puedes hacer tú?
+        </h2>
+
+        <ul class="text-green-100 text-lg space-y-3">
+          <li>• Separar residuos (orgánico, PET, aluminio, vidrio).</li>
+          <li>• Evitar la quema de basura.</li>
+          <li>• Llevar reciclables a centros de acopio.</li>
+          <li>• Participar en jornadas comunitarias.</li>
+        </ul>
+      </div>
+
+    </div>
+
+  </section>
+
+  <!-- Footer -->
+  <footer class="text-center text-green-300 mt-20 mb-6 opacity-60 fade-in relative z-10">
+    GreenLife — Mapa Verde Calkiní © 2025
+  </footer>
+
+  <!-- tsParticles -->
+  <script src="https://cdn.jsdelivr.net/npm/tsparticles@3.3.0/tsparticles.bundle.min.js"></script>
+
+  <script>
+    tsParticles.load("tsparticles", {
+      fpsLimit: 60,
+      background: { color: "transparent" },
+      particles: {
+        number: { value: 40, density: { enable: true, area: 800 } },
+        color: { value: ["#2fe07a", "#1fb86a", "#8df1b3"] },
+        shape: { type: "circle" },
+        opacity: { value: 0.18, random: true },
+        size: { value: { min: 2, max: 8 } },
+        move: {
+          enable: true,
+          speed: 0.6,
+          direction: "none",
+          outModes: { default: "out" }
+        },
+        links: {
+          enable: true,
+          distance: 140,
+          color: "#2fe07a",
+          opacity: 0.07,
+          width: 1
+        }
+      },
+      interactivity: {
+        events: {
+          onHover: { enable: true, mode: "grab" },
+          resize: true
+        },
+        modes: {
+          grab: { distance: 140, links: { opacity: 0.15 } }
+        }
+      },
+      detectRetina: true
+    });
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GreenLife-Mapa Verde</title>
+  <meta name="description" content="Mapa interactivo para localizar centros de recolección y basureros en Calkiní, Campeche." />
+
+  <!-- Google font (Inter) -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+  <!-- Tailwind -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Leaflet -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+  <!-- AOS -->
+  <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+  <link rel="shortcut icon" href="LOGO.png"/>
+
+  <style>
+    :root{
+      --bg-1: #07110b;
+      --primary: #2fe07a;
+      --muted: rgba(190,210,200,0.85);
+    }
+    * { box-sizing: border-box; }
+    html,body { height:100%; margin:0; font-family: 'Inter', system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; color: #e7f5ea; background: radial-gradient(1200px 600px at 20% 10%, rgba(34,66,40,0.28), transparent 8%), radial-gradient(900px 400px at 80% 90%, rgba(12,40,25,0.18), transparent 8%), linear-gradient(180deg,#07110b 0%, #0b1a12 100%); }
+    .eco-bg { position: fixed; inset:0; pointer-events:none; z-index:0; background-image: radial-gradient(rgba(47,224,122,0.02) 1px, transparent 1px), radial-gradient(rgba(10,120,54,0.02) 1px, transparent 1px); background-size: 160px 160px, 320px 320px; mix-blend-mode: screen; opacity: 0.8; filter: blur(6px); }
+
+    .wrap { max-width:1200px; margin:28px auto; padding:18px; position:relative; z-index:10; }
+
+    /* NAVBAR base (tu diseño original) */
+    .navbar {
+      display:flex; align-items:center; gap:20px; padding:10px 18px; border-radius:14px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));
+      backdrop-filter: blur(8px) saturate(1.05);
+      border: 1px solid rgba(255,255,255,0.04);
+      box-shadow: 0 6px 30px rgba(0,0,0,0.45);
+      margin-bottom:20px;
+      position: sticky;
+      top:12px;
+      z-index:40;
+      transition: all .32s cubic-bezier(.2,.9,.2,1);
+    }
+
+    /* NAVBAR-scrolled  */
+    .navbar-scrolled {
+      transform: translateY(-6px) scale(0.995);
+      background: linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.03));
+      border: 1px solid rgba(255,255,255,0.06);
+      padding:8px 16px;
+      top:8px;
+      box-shadow: 0 10px 35px rgba(0,0,0,0.5);
+      
+
+    }
+
+    
+    .brand { display:flex; align-items:center; gap:12px; margin-right:auto; }
+    .brand .logo { width:56px; height:56px; border-radius:12px; padding:8px; background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border:1px solid rgba(255,255,255,0.04); display:flex; align-items:center; justify-content:center; }
+    .brand h1 { margin:0; font-size:18px; font-weight:700; color:var(--primary); letter-spacing:0.2px; }
+    .nav-links { display:flex; gap:10px; align-items:center; }
+
+    /* Mantengo tu aspecto visual para .nav-item, solo agrego animaciones */
+    .nav-item { padding:20px 24px; border-radius:999px; font-weight:600; color:var(--muted); cursor:pointer; transition:all .22s; display:flex; align-items:center; gap:8px; position:relative; overflow:visible; text-decoration:none; }
+    
+    .nav-item .nav-img { position:absolute; width:120px; height:70px; left:50%; transform:translateX(-50%); top:-120%; opacity:0; transition: .38s cubic-bezier(.2,.9,.2,1); border-radius:10px; overflow:hidden; pointer-events:none; }
+    .nav-item .nav-img img{ width:100%; height:100%; object-fit:cover; display:block; }
+    /* hover imagen: baja y aparece (efecto integrado) */
+    .nav-item:hover .nav-img { top:100%; opacity:1; transform: translateX(-50%) translateY(-100%); }
+
+    /* NUEVO: animación del texto (suave, mantiene color y tamaño por defecto) */
+    .nav-text { display:inline-block; transition: transform .38s cubic-bezier(.2,.9,.2,1), color .28s ease; transform: translateY(0); color: var(--muted); }
+    .nav-item:hover .nav-text { transform: translateY(10px); color: #2fe07a; }
+
+    /* pequeño ajuste hover para toda la ficha (mantener apariencia) */
+    .nav-item:hover { background: rgba(255,255,255,0.02); color:#fff; transform: translateY(-2px); }
+
+    .grid-main { display:grid; grid-template-columns: 1.45fr 0.95fr; gap:18px; align-items:start; }
+    @media (max-width:1020px){ .grid-main { grid-template-columns:1fr; } .mini-card { position:relative; right:auto; top:auto; margin-top:18px; width:100%; max-width:300px; } .right-panel { order:2 } .map-card { order:1 } }
+
+    .map-card { border-radius:14px; padding:16px; background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border:1px solid rgba(255,255,255,0.04); box-shadow: 0 10px 30px rgba(0,0,0,0.45); position:relative; overflow:hidden; }
+
+    .hero-title h2 { margin:0; font-size:20px; color:var(--primary); font-weight:800; letter-spacing:0.2px; }
+    .hero-title p { margin:0; color:var(--muted); font-size:13px; max-width:680px; }
+
+    .btn { display:inline-flex; align-items:center; gap:8px; padding:10px 14px; border-radius:10px; font-weight:700; cursor:pointer; background: linear-gradient(90deg, rgba(38,198,106,0.14), rgba(46,224,122,0.18)); border:1px solid rgba(46,224,122,0.18); color: #e9fff3; transition: all .18s; box-shadow: 0 10px 30px rgba(30,100,60,0.12); }
+    .btn.ghost { background: transparent; border:1px solid rgba(255,255,255,0.04); color:var(--muted); box-shadow:none; }
+
+    #leaflet-map { width:100%; height:540px; border-radius:12px; }
+
+    .mini-card { position:relative; right:auto; top:auto; margin-top:18px; width:100%; max-width:300px; }
+    .mini-item { display:flex; gap:10px; align-items:center; background: rgba(255,255,255,0.02); padding:8px; border-radius:10px; border:1px solid rgba(255,255,255,0.02); }
+
+    .right-panel { position:relative; border-radius:14px; padding:14px; min-height:520px; background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border: 1px solid rgba(255,255,255,0.04); box-shadow: 0 10px 30px rgba(0,0,0,0.45); backdrop-filter: blur(8px); }
+    .chip { padding:8px 12px; border-radius:999px; background:transparent; border:1px solid rgba(255,255,255,0.02); color:var(--muted); font-weight:700; cursor:pointer; }
+    .chip.active { background: linear-gradient(90deg, rgba(46,224,122,0.12), rgba(38,198,106,0.10)); color:#eaffef; border:1px solid rgba(46,224,122,0.12); box-shadow:0 8px 18px rgba(8,20,10,0.34); }
+
+    .search input[type="search"] { flex:1; padding:10px 12px; border-radius:10px; background: rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.02); color: #eafaf0; }
+    .list { margin-top:12px; display:grid; gap:12px; max-height:320px; overflow:auto; padding-right:6px; }
+
+    .card-item { padding:12px; border-radius:12px; background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border:1px solid rgba(255,255,255,0.03); display:flex; flex-direction:column; gap:8px; }
+    .muted { color:var(--muted); font-size:13px; }
+
+    .report-card input, .report-card textarea, .report-card select { width:100%; padding:10px; border-radius:10px; border:1px solid rgba(255,255,255,0.03); background: rgba(255,255,255,0.02); color:#e8fff0; outline:none; }
+
+    footer { margin-top:18px; text-align:center; color:var(--muted); font-size:13px; }
+
+    .list::-webkit-scrollbar, .right-panel::-webkit-scrollbar { width:8px; }
+    .list::-webkit-scrollbar-thumb, .right-panel::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.03); border-radius:6px; }
+
+    @media (max-width:768px){
+      .navbar{ gap:12px; margin: 8px; top:6px; height:auto; border-radius:12px; }
+      .nav-item{ padding:6px 10px; }
+      .nav-item .nav-img { left:50%; width:100px; height:60px; }
+      .nav-text { font-size:14px; }
+    }
+
+  </style>
+</head>
+<body>
+  
+  <div class="eco-bg" aria-hidden="true"></div>
+
+  <div class="wrap">
+    <!-- NAV -->
+    <nav class="navbar" role="navigation" aria-label="Principal" id="site-navbar">
+      <div class="brand" role="banner">
+        <div class="logo" aria-hidden="true">
+          <svg width="70" height="70" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4 20c0-6 6-10 10-12 4-1.9 6-6 6-6s-4.1 1.3-6.4 3.6C11.7 8.1 8 14 4 20z" fill="url(#g)"></path>
+            <defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#8ee08c"/><stop offset="1" stop-color="#39a552"/></linearGradient></defs>
+          </svg>
+        </div>
+        <div>
+          <h1>GreenLife — Mapa Verde</h1>
+          <div class="tiny">Calkiní, Campeche</div>
+        </div>
+      </div>
+
+      <div class="nav-links" role="menubar" aria-label="Menú principal">
+        <a href="MAPA VERDE.HTML" class="nav-item" role="menuitem">
+          <span class="nav-text">Inicio</span>
+          <div class="nav-img" aria-hidden="true"><img src="home.jpg" alt=""></div>
+        </a>
+        <a href="#" class="nav-item" role="menuitem">
+          <span class="nav-text">Mapa</span>
+          <div class="nav-img" aria-hidden="true"><img src="web.jpg" alt=""></div>
+        </a>
+        <a href="ACERCA.html" class="nav-item">
+      <span class="nav-text">Acerca De</span>
+      <div class="nav-img"><img src="us.jpg" alt=""></div>
+    </a>
+    </nav>
+    
+
+    <!-- MAIN GRID -->
+    <section class="grid-main" aria-label="Mapa y panel principal">
+      <!-- LEFT: map + hero -->
+      <div class="map-card" aria-label="Contenedor del mapa">
+        <div class="hero-top" style="display:flex; justify-content:space-between; gap:12px; align-items:center; margin-bottom:12px;">
+          <div class="hero-title">
+            <h2>Calkiní — Mapa interactivo de recolección</h2>
+            <p class="tiny">Localiza centros de recolección, basureros públicos y puntos ecológicos. Reporta nuevos puntos para mejorar la limpieza de tu comunidad.</p>
+            <div style="margin-top:8px; display:flex; gap:8px;">
+              <button id="btnMiUbicacion" class="btn" title="Mostrar mi ubicación">Mi ubicación</button>
+              <button id="btnReset" class="btn ghost" title="Reiniciar filtros">Reiniciar</button>
+              <a href="#report-form" class="btn ghost">Reportar un punto</a>
+            </div>
+          </div>
+
+          <div class="hero-actions" style="display:flex; gap:12px; align-items:center;">
+            <svg width="140" height="110" viewBox="0 0 640 480" aria-hidden="true">
+              <defs><linearGradient id="gA" x1="0" x2="1"><stop offset="0" stop-color="#8ee08c"/><stop offset="1" stop-color="#39a552"/></linearGradient></defs>
+              <rect x="0" y="0" width="640" height="480" rx="20" fill="rgba(255,255,255,0.02)"/>
+              <g transform="translate(90,80)"><path d="M120 12 C60 12 8 68 8 118 C8 168 76 218 124 228 C172 238 240 214 248 164 C256 114 180 12 120 12Z" fill="url(#gA)"/></g>
+            </svg>
+          </div>
+        </div>
+
+        <!-- MAP -->
+        <div id="leaflet-map" role="application" aria-label="Mapa de Calkiní"></div>
+
+        <div class="mini-card" aria-hidden="false" style="margin-top:14px;">
+          <h4 style="margin:0;color:#dfffe6">Puntos destacados</h4>
+          <div class="mini-list" style="margin-top:10px;">
+            <div class="mini-item"><div style="width:34px;height:34px;border-radius:999px;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg, rgba(46,224,122,0.14), rgba(38,198,106,0.12));">↓</div><div style="flex:1;margin-left:8px;"><div style="font-weight:700;color:#e7fff0">Centro de Recolección Municipal</div><div class="tiny">Zona Centro</div></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT PANEL -->
+      <aside class="right-panel" aria-labelledby="panel-title">
+        <div class="panel-title" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+          <div>
+            <h3 id="panel-title" style="margin:0;color:var(--primary);font-size:16px;font-weight:800;">Puntos cercanos</h3>
+            <div class="panel-sub">Filtra por tipo y busca por nombre o colonia.</div>
+          </div>
+          <div style="text-align:right;">
+            <div class="tiny">Centros verificados ♻️</div>
+          </div>
+        </div>
+
+        <div class="filters" style="margin-top:12px;">
+          <button class="chip active" data-filter="all" aria-pressed="true">Todos</button>
+          <button class="chip" data-filter="centro" aria-pressed="false">Centros</button>
+          <button class="chip" data-filter="basurero" aria-pressed="false">Basureros</button>
+        </div>
+
+        <div class="search" style="margin-top:12px; display:flex; gap:8px; align-items:center;">
+          <input id="q" type="search" placeholder="Buscar por nombre o colonia..." aria-label="Buscar puntos" />
+          <button id="btnBuscar" class="btn ghost">Buscar</button>
+        </div>
+
+        <div class="list" id="listaPuntos" aria-live="polite" style="margin-top:12px;"></div>
+
+        <div class="report-card" id="report-form" aria-labelledby="report-title" style="margin-top:14px;">
+          <h4 id="report-title" style="margin:0 0 10px 0; color:var(--primary); font-weight:800;">Reportar punto o problema</h4>
+          <form id="formReporte">
+            <label for="nombre" style="display:block;font-weight:700;color:#e6f8ea">Nombre</label>
+            <input id="nombre" type="text" placeholder="Tu nombre" required />
+
+            <label for="correo" style="display:block;margin-top:8px;font-weight:700;color:#e6f8ea">Correo</label>
+            <input id="correo" type="email" placeholder="nombre@correo.com" required />
+
+            <label for="tipo" style="display:block;margin-top:8px;font-weight:700;color:#e6f8ea">Tipo de punto</label>
+            <select id="tipo" required>
+              <option value="">Selecciona...</option>
+              <option value="centro">Centro de recolección</option>
+              <option value="basurero">Basurero público</option>
+            </select>
+
+            <label for="mensaje" style="display:block;margin-top:8px;font-weight:700;color:#e6f8ea">Descripción</label>
+            <textarea id="mensaje" placeholder="Ubicación aproximada, horarios, problemas observados..." required></textarea>
+
+            <div style="display:none;">
+              <input id="lat" type="hidden">
+              <input id="lng" type="hidden">
+            </div>
+
+            <div style="display:flex; gap:8px; margin-top:10px;">
+              <button class="btn" type="submit">Enviar reporte</button>
+              <button id="btnClearForm" type="button" class="btn ghost">Limpiar</button>
+            </div>
+
+            <p id="statusReporte" class="status" aria-live="polite" style="margin-top:8px;color:var(--muted)"></p>
+          </form>
+        </div>
+      </aside>
+    </section>
+
+    <footer style="margin-top:18px;color:var(--muted);text-align:center;">
+      GreenLife © 2025
+    </footer>
+  </div>
+
+  <!-- SCRIPTS: Leaflet + AOS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+
+  <script>
+    AOS.init({ once: true, duration: 700, easing: 'ease-out' });
+
+    // Activar/desactivar clase navbar-scrolled al hacer scroll (efecto integrado)
+    (function(){
+      const navbar = document.getElementById('site-navbar');
+      const threshold = 40;
+      window.addEventListener('scroll', () => {
+        if (!navbar) return;
+        if (window.scrollY > threshold) navbar.classList.add('navbar-scrolled');
+        else navbar.classList.remove('navbar-scrolled');
+      }, { passive: true });
+    })();
+
+    // Datos de ejemplo (tomados y adaptados)
+    const PUNTOS = [
+      {id:1,tipo:'centro',nombre:'Centro de Recolección Municipal',direccion:'Calle 20 s/n, Zona Centro',horario:'08:00–18:00',telefono:'982 000 1111',coords:[20.3708,-90.0534],aprox:false,nota:''},
+      {id:2,tipo:'basurero',nombre:'Basurero Público — Parque Principal',direccion:'Parque central, frente al palacio',horario:'24 horas',telefono:'',coords:[20.3722,-90.0539],aprox:true,nota:''},
+      {id:3,tipo:'basurero',nombre:'Basurero — Unidad Deportiva',direccion:'Calle 27, Unidad Deportiva',horario:'24 horas',telefono:'',coords:[20.3669,-90.0578],aprox:true,nota:''},
+      {id:4,tipo:'centro',nombre:'Centro de Acopio Norte',direccion:'Calle 20 x 17, Col. Norte',horario:'07:00–17:00',telefono:'982 123 4567',coords:[20.3785,-90.0501],aprox:true,nota:''},
+      {id:5,tipo:'centro',nombre:'Relleno Sanitario Municipal — Tepakán',direccion:'Terrenos ejidales cerca de Tepakán',horario:'Operativo',telefono:'',coords:[20.3988889,-90.0397222],aprox:false,nota:''},
+      {id:6,tipo:'centro',nombre:'Centro de Acopio — Isla Arena',direccion:'Isla Arena',horario:'07:00–15:00',telefono:'',coords:[20.2450,-90.1950],aprox:true,nota:''},
+      {id:7,tipo:'centro',nombre:'Centro de Acopio — Bécal',direccion:'Bécal',horario:'08:00–16:00',telefono:'',coords:[20.3350,-90.0340],aprox:true,nota:''},
+      {id:8,tipo:'centro',nombre:'Punto de Recolección — Nunkiní',direccion:'Nunkiní',horario:'07:00–14:00',telefono:'',coords:[20.4075,-90.0010],aprox:true,nota:''},
+      {id:9,tipo:'centro',nombre:'Punto de Recepción — El Remate',direccion:'El Remate',horario:'09:00–17:00',telefono:'',coords:[20.3000,-90.1200],aprox:true,nota:''},
+      {id:10,tipo:'basurero',nombre:'Basurero — Colonia Buena Vista',direccion:'Buena Vista',horario:'24 horas',telefono:'',coords:[20.3690,-90.0480],aprox:true,nota:''},
+      {id:11,tipo:'basurero',nombre:'Basurero Comunitario — Santa Cruz',direccion:'Santa Cruz',horario:'24 horas',telefono:'',coords:[20.3850,-90.0600],aprox:true,nota:''},
+      {id:12,tipo:'centro',nombre:'Punto de Reciclaje — Mercado Municipal',direccion:'Mercado municipal',horario:'08:00–14:00',telefono:'',coords:[20.3718,-90.0520],aprox:true,nota:''}
+    ];
+
+    let map, markers = [];
+
+    function initMap() {
+      map = L.map('leaflet-map', { zoomControl:true }).setView([20.3692, -90.0486], 14);
+
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap contributors'
+      }).addTo(map);
+
+      renderMarkers();
+    }
+
+    function renderMarkers(query='') {
+      markers.forEach(m => { try { map.removeLayer(m); } catch(e){} });
+      markers = [];
+
+      const q = query.trim().toLowerCase();
+      const visibles = PUNTOS.filter(p => {
+        const pasaFiltro = (filtro === 'all' || p.tipo === filtro);
+        const pasaBusqueda = q === '' || p.nombre.toLowerCase().includes(q) || p.direccion.toLowerCase().includes(q);
+        return pasaFiltro && pasaBusqueda;
+      });
+
+      visibles.forEach(p => {
+        const iconUrl = p.tipo === 'centro' ? 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-green.png' : 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png';
+        const icon = L.icon({ iconUrl, iconSize:[25,41], iconAnchor:[12,41], popupAnchor:[1,-34], shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png' });
+
+        const marker = L.marker(p.coords, { icon }).addTo(map);
+        marker.bindPopup(`<div style="font-weight:800;color:#0b2d1a;margin-bottom:6px;">${p.nombre}</div><div style="font-size:13px;color:#14502a;">${p.direccion}</div><div style="font-size:12px;color:#214f35;margin-top:6px;">Horario: ${p.horario}</div>`);
+        markers.push(marker);
+      });
+
+      if (visibles.length) {
+        const group = new L.featureGroup(markers);
+        map.fitBounds(group.getBounds(), { padding:[24,24] });
+      } else {
+        map.setView([20.3692, -90.0486], 14);
+      }
+
+      renderList(visibles);
+    }
+
+    function renderList(items) {
+      const list = document.getElementById('listaPuntos');
+      if (!items.length) {
+        list.innerHTML = `<div class="card-item"><div class="muted">No hay resultados para los filtros actuales.</div></div>`;
+        return;
+      }
+      list.innerHTML = items.map(p => `
+        <div class="card-item" data-id="${p.id}">
+          <div class="card-row" style="display:flex;justify-content:space-between;align-items:center;">
+            <div>
+              <strong style="color:#effff3">${p.nombre}</strong>
+              <div class="muted">${p.direccion}</div>
+              <div class="muted" style="margin-top:6px;">Horario: ${p.horario}</div>
+              ${p.aprox ? '<div class="tiny" style="margin-top:6px;color:#ffdca8;">Coordenada aproximada</div>' : ''}
+            </div>
+            <div class="card-actions" style="display:flex;flex-direction:column;gap:8px;">
+              <button class="btn ghost" data-zoom="${p.id}">Ver</button>
+              <button class="btn" data-center="${p.id}">Ir</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      list.querySelectorAll('button[data-zoom]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = +btn.getAttribute('data-zoom');
+          const p = PUNTOS.find(x => x.id === id);
+          if (!p) return;
+          map.setView(p.coords, 17, { animate:true });
+          const mk = markers.find(m => {
+            const latlng = m.getLatLng();
+            return Math.abs(latlng.lat - p.coords[0]) < 1e-6 && Math.abs(latlng.lng - p.coords[1]) < 1e-6;
+          });
+          if (mk) mk.openPopup();
+        });
+      });
+
+      list.querySelectorAll('button[data-center]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = +btn.getAttribute('data-center');
+          const p = PUNTOS.find(x => x.id === id);
+          if (!p) return;
+          map.setView(p.coords, 15, { animate:true });
+        });
+      });
+    }
+
+    // filtros y búsqueda
+    let filtro = 'all';
+    document.querySelectorAll('.chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        document.querySelectorAll('.chip').forEach(c => { c.classList.remove('active'); c.setAttribute('aria-pressed','false'); });
+        chip.classList.add('active'); chip.setAttribute('aria-pressed','true');
+        filtro = chip.getAttribute('data-filter');
+        renderMarkers(document.getElementById('q').value);
+      });
+    });
+
+    document.getElementById('btnBuscar').addEventListener('click', () => renderMarkers(document.getElementById('q').value));
+    document.getElementById('q').addEventListener('keydown', (e) => { if (e.key === 'Enter') renderMarkers(document.getElementById('q').value); });
+
+    // mi ubicación
+    document.getElementById('btnMiUbicacion').addEventListener('click', () => {
+      if (!navigator.geolocation) return alert('Geolocalización no disponible en este navegador.');
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          const { latitude, longitude } = pos.coords;
+          const userMarker = L.circleMarker([latitude, longitude], { radius:8, fillColor:'#2fe07a', color:'#0b3c22', weight:2, fillOpacity:0.95 }).addTo(map);
+          userMarker.bindPopup('<b>Estás aquí</b>').openPopup();
+          map.setView([latitude, longitude], 15, { animate:true });
+        },
+        err => { alert('No se pudo obtener tu ubicación.'); console.warn(err); },
+        { enableHighAccuracy:true, timeout:8000 }
+      );
+    });
+
+    // reset
+    document.getElementById('btnReset').addEventListener('click', () => {
+      filtro = 'all';
+      document.getElementById('q').value = '';
+      document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+      document.querySelector('.chip[data-filter="all"]').classList.add('active');
+      renderMarkers();
+    });
+
+    // Formulario + Google Sheets integration
+    const GOOGLE_SHEET_URL = "https://script.google.com/macros/s/AKfycbycG19NClJc__4ELX2QJL6qQ47tEgNK-8-OoHYK3BeryjcAM0fcxdgdJhW2d9igneND/exec";
+
+    // attempt to auto-fill lat/lng in hidden inputs when available
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(pos => {
+        const latInput = document.getElementById('lat');
+        const lngInput = document.getElementById('lng');
+        if (latInput && lngInput) { latInput.value = pos.coords.latitude; lngInput.value = pos.coords.longitude; }
+      }, err => { console.warn('GPS not available'); });
+    }
+
+    document.getElementById('formReporte').addEventListener('submit', async function(e){
+      e.preventDefault();
+      const nombre = document.getElementById('nombre').value.trim();
+      const correo = document.getElementById('correo').value.trim();
+      const tipo = document.getElementById('tipo').value.trim();
+      const mensaje = document.getElementById('mensaje').value.trim();
+      const lat = document.getElementById('lat').value || (null);
+      const lng = document.getElementById('lng').value || (null);
+
+      const statusEl = document.getElementById('statusReporte');
+
+      if (!nombre || !correo || !tipo || !mensaje) {
+        statusEl.textContent = 'Por favor completa todos los campos.';
+        statusEl.style.color = '#ffb7b7';
+        return;
+      }
+
+      const payload = { nombre, correo, tipo, mensaje, lat, lng };
+
+      try {
+        const res = await fetch(GOOGLE_SHEET_URL, {
+          method: 'POST',
+          body: JSON.stringify(payload)
+        });
+
+        if (res && res.ok) {
+          statusEl.textContent = '¡Gracias! Tu reporte ha sido enviado.';
+          statusEl.style.color = '#2fe07a';
+          this.reset();
+        } else {
+          statusEl.textContent = 'Error enviando el reporte. Intenta de nuevo.';
+          statusEl.style.color = '#ffb7b7';
+        }
+
+      } catch(err) {
+
+        console.error(err);
+        statusEl.textContent = 'Error enviando el reporte. Intenta de nuevo.';
+        statusEl.style.color = '#ffb7b7';
+      }
+    });
+
+    document.getElementById('btnClearForm').addEventListener('click', () => {
+      document.getElementById('formReporte').reset();
+      document.getElementById('statusReporte').textContent = '';
+    });
+
+    window.addEventListener('load', initMap);
+  </script>
+  
+</body>
+</html>
